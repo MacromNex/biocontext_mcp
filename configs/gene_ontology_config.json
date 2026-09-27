@@ -1,0 +1,49 @@
+{
+  "_description": "Configuration for Gene Ontology search script",
+  "_source": "Extracted from scripts/gene_ontology_search.py",
+
+  "api": {
+    "quickgo_base_url": "https://www.ebi.ac.uk/QuickGO/services/annotation/search",
+    "ols_base_url": "https://www.ebi.ac.uk/ols/api",
+    "timeout": 30
+  },
+
+  "defaults": {
+    "taxon_id": "9606",
+    "size": 10,
+    "exact_match": false,
+    "search_type": "gene",
+    "ontology": "go"
+  },
+
+  "ontologies": {
+    "go": "Gene Ontology",
+    "efo": "Experimental Factor Ontology",
+    "cl": "Cell Ontology",
+    "chebi": "Chemical Entities of Biological Interest",
+    "mondo": "Mondo Disease Ontology",
+    "hp": "Human Phenotype Ontology",
+    "uberon": "Uberon multi-species anatomy ontology"
+  },
+
+  "search_types": {
+    "gene": "Gene annotation search (QuickGO)",
+    "term": "Ontology term search (OLS)",
+    "disease": "Disease/phenotype search (EFO)",
+    "cell": "Cell type search (CL)"
+  },
+
+  "limits": {
+    "max_size": 100
+  },
+
+  "fallback": {
+    "quickgo_to_ols": true,
+    "retry_with_uniprot_id": true
+  },
+
+  "output": {
+    "format": "json",
+    "include_metadata": true
+  }
+}

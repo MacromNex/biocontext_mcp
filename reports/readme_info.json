@@ -1,0 +1,242 @@
+{
+  "project_name": "biocontext-mcp",
+  "description": "A comprehensive Model Context Protocol (MCP) server providing unified access to major biomedical databases including UniProt, Ensembl, KEGG, AlphaFold, Gene Ontology, and ClinicalTrials.gov through both standalone scripts and MCP tools.",
+  "tools": [
+    {
+      "name": "uniprot_protein_lookup",
+      "type": "sync",
+      "description": "Look up protein information from UniProt database using gene symbols, protein IDs, or protein names",
+      "example_prompt": "Use uniprot_protein_lookup with gene_symbol \"TP53\" to get protein information"
+    },
+    {
+      "name": "alphafold_structure_lookup",
+      "type": "sync",
+      "description": "Look up AlphaFold protein structure predictions by protein symbol or UniProt ID",
+      "example_prompt": "Look up AlphaFold structure predictions for BRCA1 using alphafold_structure_lookup"
+    },
+    {
+      "name": "clinical_trials_search",
+      "type": "sync",
+      "description": "Search clinical trials from ClinicalTrials.gov database by condition, intervention, or location",
+      "example_prompt": "Search for recruiting breast cancer clinical trials using clinical_trials_search with status \"Recruiting\""
+    },
+    {
+      "name": "kegg_pathways_analysis",
+      "type": "sync",
+      "description": "Analyze KEGG pathways and gene information for metabolic and signaling pathways",
+      "example_prompt": "Use kegg_pathways_analysis with gene_symbol \"EGFR\" and include_pathways True"
+    },
+    {
+      "name": "gene_ontology_search",
+      "type": "sync",
+      "description": "Search Gene Ontology and other biological ontologies for functional annotations",
+      "example_prompt": "Use gene_ontology_search with gene_name \"BRCA1\" and size 10"
+    },
+    {
+      "name": "ensembl_gene_lookup",
+      "type": "sync",
+      "description": "Look up Ensembl gene identifiers and genomic information from gene symbols",
+      "example_prompt": "Use ensembl_gene_lookup with gene_symbol \"TP53\" to get genomic coordinates"
+    },
+    {
+      "name": "submit_comprehensive_analysis",
+      "type": "submit",
+      "description": "Comprehensive multi-database gene analysis combining all individual tools",
+      "example_prompt": "Submit comprehensive analysis for gene EGFR with structure and clinical trials using submit_comprehensive_analysis with include_structure True and include_trials True"
+    },
+    {
+      "name": "submit_batch_uniprot_lookup",
+      "type": "submit",
+      "description": "Batch UniProt protein lookup for multiple genes or proteins",
+      "example_prompt": "Process genes from @examples/data/sample_proteins.txt using submit_batch_uniprot_lookup"
+    },
+    {
+      "name": "submit_batch_clinical_trials_search",
+      "type": "submit",
+      "description": "Batch clinical trials search for multiple conditions",
+      "example_prompt": "Process multiple clinical conditions from @examples/data/sample_conditions.txt using submit_batch_clinical_trials_search"
+    },
+    {
+      "name": "get_job_status",
+      "type": "job_management",
+      "description": "Check job progress and status for submitted jobs",
+      "example_prompt": "Check the status of job abc12345 using get_job_status"
+    },
+    {
+      "name": "get_job_result",
+      "type": "job_management",
+      "description": "Get results from completed jobs",
+      "example_prompt": "Get the results of completed job abc12345 using get_job_result"
+    },
+    {
+      "name": "get_job_log",
+      "type": "job_management",
+      "description": "View job execution logs for debugging and monitoring",
+      "example_prompt": "Show me the execution logs for job abc12345 using get_job_log"
+    },
+    {
+      "name": "cancel_job",
+      "type": "job_management",
+      "description": "Cancel running jobs",
+      "example_prompt": "Cancel job abc12345 using cancel_job"
+    },
+    {
+      "name": "list_jobs",
+      "type": "job_management",
+      "description": "List all submitted jobs with optional status filtering",
+      "example_prompt": "List all my submitted jobs using list_jobs"
+    }
+  ],
+  "scripts": [
+    {
+      "name": "uniprot_protein_lookup.py",
+      "description": "Retrieve protein information from UniProt database using gene symbols, protein IDs, or protein names",
+      "example_command": "python scripts/uniprot_protein_lookup.py --gene-symbol TP53 --species 9606 --output results/tp53.json"
+    },
+    {
+      "name": "alphafold_structure_lookup.py",
+      "description": "Retrieve AlphaFold protein structure predictions by protein symbol or UniProt ID",
+      "example_command": "python scripts/alphafold_structure_lookup.py --protein-symbol BRCA1 --output results/brca1_structure.json"
+    },
+    {
+      "name": "clinical_trials_search.py",
+      "description": "Search clinical trials from ClinicalTrials.gov database",
+      "example_command": "python scripts/clinical_trials_search.py --condition \"breast cancer\" --status \"Recruiting\" --output results/trials.json"
+    },
+    {
+      "name": "kegg_pathways_analysis.py",
+      "description": "Analyze KEGG pathways and gene information",
+      "example_command": "python scripts/kegg_pathways_analysis.py --gene-symbol EGFR --include-pathways --output results/egfr_kegg.json"
+    },
+    {
+      "name": "gene_ontology_search.py",
+      "description": "Search Gene Ontology and other biological ontologies",
+      "example_command": "python scripts/gene_ontology_search.py --gene-name TP53 --size 10 --output results/tp53_go.json"
+    },
+    {
+      "name": "ensembl_gene_lookup.py",
+      "description": "Convert gene symbols to Ensembl gene identifiers and retrieve genomic information",
+      "example_command": "python scripts/ensembl_gene_lookup.py --gene-symbol BRCA1 --output results/brca1_ensembl.json"
+    },
+    {
+      "name": "comprehensive_gene_analysis.py",
+      "description": "Comprehensive multi-database gene analysis combining all individual scripts",
+      "example_command": "python scripts/comprehensive_gene_analysis.py --gene-symbol EGFR --include-structure --include-trials --output results/egfr_comprehensive.json"
+    }
+  ],
+  "demo_data": [
+    {
+      "file": "sample_proteins.txt",
+      "description": "Common gene symbols (TP53, BRCA1, EGFR, MYC, KRAS, PIK3CA, APC, RB1, PTEN, ATM)",
+      "used_by": ["uniprot_protein_lookup", "alphafold_structure_lookup", "ensembl_gene_lookup", "submit_batch_uniprot_lookup"]
+    },
+    {
+      "file": "sample_uniprot_ids.txt",
+      "description": "Corresponding UniProt IDs for the sample proteins",
+      "used_by": ["uniprot_protein_lookup", "alphafold_structure_lookup"]
+    },
+    {
+      "file": "sample_conditions.txt",
+      "description": "Medical conditions for clinical trials (breast cancer, lung cancer, diabetes, alzheimer disease, etc.)",
+      "used_by": ["clinical_trials_search", "submit_batch_clinical_trials_search"]
+    },
+    {
+      "file": "sample_genomic_regions.txt",
+      "description": "Human genomic coordinates for genomic analysis",
+      "used_by": ["ensembl_gene_lookup"]
+    },
+    {
+      "file": "PanglaoDB_markers_27_Mar_2020.tsv",
+      "description": "Cell type marker reference data from PanglaoDB (1.2 MB)",
+      "used_by": ["gene_ontology_search", "comprehensive_gene_analysis"]
+    }
+  ],
+  "configs": [
+    {
+      "file": "default_config.json",
+      "description": "Common settings for all tools including timeouts, species mappings, and API limits",
+      "parameters": {
+        "api_settings": {"timeout": 30, "max_retries": 3, "delay_between_calls": 1.0},
+        "default_species": "9606",
+        "output_format": "json",
+        "include_metadata": true
+      }
+    },
+    {
+      "file": "uniprot_config.json",
+      "description": "UniProt API configuration including base URLs and default parameters",
+      "parameters": {
+        "base_url": "https://rest.uniprot.org",
+        "formats": ["json", "xml", "fasta"],
+        "default_fields": "accession,id,protein_name,gene_names,organism_name"
+      }
+    },
+    {
+      "file": "alphafold_config.json",
+      "description": "AlphaFold API configuration for structure prediction settings",
+      "parameters": {
+        "base_url": "https://alphafold.ebi.ac.uk",
+        "confidence_threshold": 70,
+        "download_structures": false
+      }
+    },
+    {
+      "file": "clinical_trials_config.json",
+      "description": "ClinicalTrials.gov settings including search parameters and valid statuses",
+      "parameters": {
+        "base_url": "https://clinicaltrials.gov/api/v2",
+        "valid_statuses": ["Recruiting", "Completed", "Active", "Terminated"],
+        "default_page_size": 20
+      }
+    },
+    {
+      "file": "kegg_config.json",
+      "description": "KEGG API configuration including organism codes and pathway options",
+      "parameters": {
+        "base_url": "https://rest.kegg.jp",
+        "organisms": {"hsa": "human", "mmu": "mouse", "rno": "rat"},
+        "include_pathway_analysis": true
+      }
+    },
+    {
+      "file": "gene_ontology_config.json",
+      "description": "Gene Ontology settings including ontology mappings and search types",
+      "parameters": {
+        "quickgo_url": "https://www.ebi.ac.uk/QuickGO",
+        "ols_url": "https://www.ebi.ac.uk/ols4",
+        "ontologies": ["go", "efo", "cl", "chebi", "mondo", "hp"],
+        "search_types": ["gene", "term", "disease", "cell"]
+      }
+    },
+    {
+      "file": "ensembl_config.json",
+      "description": "Ensembl API configuration including species mappings and output formats",
+      "parameters": {
+        "base_url": "https://rest.ensembl.org",
+        "species_mapping": {"9606": "human", "10090": "mouse"},
+        "output_fields": ["id", "symbol", "description", "location"]
+      }
+    },
+    {
+      "file": "comprehensive_config.json",
+      "description": "Multi-database workflow configuration including step settings and error handling",
+      "parameters": {
+        "workflow_steps": ["ensembl", "uniprot", "go", "alphafold", "kegg", "trials"],
+        "error_handling": "continue",
+        "delay_between_steps": 1.0,
+        "max_retries_per_step": 2
+      }
+    }
+  ],
+  "installation": {
+    "quick_setup": "bash quick_setup.sh",
+    "manual_steps": [
+      "mamba create -p ./env python=3.12 -y",
+      "mamba activate ./env",
+      "cd repo/knowledgebase-mcp && pip install -e . && cd ../..",
+      "pip install fastmcp loguru --ignore-installed"
+    ],
+    "mcp_installation": "claude mcp add biocontext-mcp -- $(pwd)/env/bin/python $(pwd)/src/server.py",
+    "verification": "claude mcp list | grep biocontext-mcp"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "_description": "Configuration for Ensembl gene lookup script",
+  "_source": "Extracted from scripts/ensembl_gene_lookup.py",
+
+  "api": {
+    "base_url": "https://rest.ensembl.org/lookup/symbol",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "timeout": 30
+  },
+
+  "defaults": {
+    "species_id": "9606",
+    "species_name": "human"
+  },
+
+  "species_mapping": {
+    "9606": "human",
+    "10090": "mouse",
+    "human": "human",
+    "mouse": "mouse",
+    "homo_sapiens": "human",
+    "mus_musculus": "mouse"
+  },
+
+  "output": {
+    "format": "json",
+    "include_raw_data": false,
+    "include_metadata": true,
+    "parse_location": true,
+    "calculate_length": true
+  }
+}

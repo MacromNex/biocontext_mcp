@@ -1,0 +1,41 @@
+{
+  "test_date": "2026-06-05T13:46:28.922353",
+  "server_path": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/src/server.py",
+  "python_path": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/env/bin/python",
+  "tests": {
+    "server_startup": {
+      "status": "passed",
+      "tool_count": 14,
+      "output": "14\n"
+    },
+    "claude_code_integration": {
+      "status": "passed",
+      "output": "Server registered and connected"
+    },
+    "sync_tools": {
+      "status": "error",
+      "error": "No module named 'src'"
+    },
+    "job_management": {
+      "status": "error",
+      "error": "No module named 'src'"
+    },
+    "submit_workflow": {
+      "status": "error",
+      "error": "No module named 'src'"
+    },
+    "error_handling": {
+      "status": "passed",
+      "handles_exceptions": true,
+      "exception_type": "ModuleNotFoundError"
+    }
+  },
+  "issues": [],
+  "summary": {
+    "total_tests": 6,
+    "passed": 3,
+    "failed": 3,
+    "pass_rate": "50.0%",
+    "ready_for_production": false
+  }
+}

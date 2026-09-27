@@ -1,0 +1,49 @@
+{
+  "test_date": "2026-06-05T13:47:09.100511",
+  "server_path": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/src/server.py",
+  "python_path": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/env/bin/python",
+  "tests": {
+    "server_startup": {
+      "status": "passed",
+      "tool_count": 14,
+      "output": "14\n"
+    },
+    "claude_code_integration": {
+      "status": "passed",
+      "output": "Server registered and connected"
+    },
+    "sync_tools": {
+      "status": "passed",
+      "tested_gene": "TP53",
+      "result_type": "dict",
+      "has_data": false
+    },
+    "job_management": {
+      "status": "passed",
+      "list_jobs_works": true,
+      "job_count": 0
+    },
+    "submit_workflow": {
+      "status": "passed",
+      "submit_tools_count": 3,
+      "submit_tools": [
+        "submit_comprehensive_analysis",
+        "submit_batch_uniprot_lookup",
+        "submit_batch_clinical_trials_search"
+      ]
+    },
+    "error_handling": {
+      "status": "passed",
+      "handles_exceptions": true,
+      "exception_type": "RuntimeError"
+    }
+  },
+  "issues": [],
+  "summary": {
+    "total_tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": "100.0%",
+    "ready_for_production": true
+  }
+}

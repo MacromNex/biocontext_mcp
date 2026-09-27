@@ -1,0 +1,10 @@
+breast cancer
+lung cancer
+diabetes
+alzheimer disease
+heart failure
+stroke
+depression
+hypertension
+asthma
+arthritis

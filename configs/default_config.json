@@ -1,0 +1,41 @@
+{
+  "_description": "Default configuration shared across all MCP scripts",
+  "_usage": "This config can be used as a base for all scripts",
+
+  "common": {
+    "timeout": 30,
+    "max_retries": 2,
+    "rate_limit_delay": 1.0,
+    "user_agent": "BioContext-MCP/1.0"
+  },
+
+  "species": {
+    "default": "9606",
+    "mappings": {
+      "9606": {"name": "human", "scientific": "Homo sapiens", "kegg": "hsa"},
+      "10090": {"name": "mouse", "scientific": "Mus musculus", "kegg": "mmu"},
+      "10116": {"name": "rat", "scientific": "Rattus norvegicus", "kegg": "rno"},
+      "7955": {"name": "zebrafish", "scientific": "Danio rerio", "kegg": "dre"},
+      "7227": {"name": "fly", "scientific": "Drosophila melanogaster", "kegg": "dme"},
+      "6239": {"name": "worm", "scientific": "Caenorhabditis elegans", "kegg": "cel"},
+      "559292": {"name": "yeast", "scientific": "Saccharomyces cerevisiae", "kegg": "sce"}
+    }
+  },
+
+  "output": {
+    "format": "json",
+    "indent": 2,
+    "include_metadata": true,
+    "timestamp_format": "ISO"
+  },
+
+  "api_limits": {
+    "uniprot": {"requests_per_second": 10, "max_results": 1000},
+    "alphafold": {"requests_per_second": 5, "max_results": 100},
+    "ensembl": {"requests_per_second": 15, "max_results": 1000},
+    "clinical_trials": {"requests_per_second": 3, "max_results": 100},
+    "kegg": {"requests_per_second": 2, "max_results": 1000},
+    "quickgo": {"requests_per_second": 10, "max_results": 100},
+    "ols": {"requests_per_second": 10, "max_results": 100}
+  }
+}

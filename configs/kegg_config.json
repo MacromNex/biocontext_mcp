@@ -1,0 +1,53 @@
+{
+  "_description": "Configuration for KEGG pathways analysis script",
+  "_source": "Extracted from scripts/kegg_pathways_analysis.py",
+
+  "api": {
+    "base_url": "https://rest.kegg.jp",
+    "timeout": 30
+  },
+
+  "defaults": {
+    "organism": "hsa",
+    "include_pathways": true
+  },
+
+  "organism_codes": {
+    "human": "hsa",
+    "mouse": "mmu",
+    "rat": "rno",
+    "zebrafish": "dre",
+    "fly": "dme",
+    "worm": "cel",
+    "yeast": "sce"
+  },
+
+  "operations": {
+    "get": "get",
+    "find": "find",
+    "list": "list",
+    "link": "link",
+    "conv": "conv"
+  },
+
+  "databases": {
+    "pathway": "pathway",
+    "brite": "brite",
+    "module": "module",
+    "compound": "compound",
+    "reaction": "reaction",
+    "enzyme": "enzyme",
+    "gene": "gene",
+    "genome": "genome",
+    "organism": "organism"
+  },
+
+  "limits": {
+    "max_genes_for_pathways": 5
+  },
+
+  "output": {
+    "format": "json",
+    "include_metadata": true
+  }
+}

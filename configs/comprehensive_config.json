@@ -1,0 +1,78 @@
+{
+  "_description": "Configuration for comprehensive gene analysis script",
+  "_source": "Extracted from scripts/comprehensive_gene_analysis.py",
+
+  "api_endpoints": {
+    "uniprot_base_url": "https://rest.uniprot.org/uniprotkb/search",
+    "alphafold_base_url": "https://alphafold.ebi.ac.uk/api/prediction",
+    "ensembl_base_url": "https://rest.ensembl.org/lookup/symbol",
+    "trials_base_url": "https://clinicaltrials.gov/api/v2/studies",
+    "kegg_base_url": "https://rest.kegg.jp",
+    "quickgo_base_url": "https://www.ebi.ac.uk/QuickGO/services/annotation/search",
+    "ols_base_url": "https://www.ebi.ac.uk/ols/api"
+  },
+
+  "defaults": {
+    "species": "9606",
+    "timeout": 30,
+    "delay_between_calls": 1.0,
+    "max_retries": 2
+  },
+
+  "workflow_options": {
+    "include_structure": false,
+    "include_trials": false,
+    "include_kegg": false,
+    "max_trials": 5
+  },
+
+  "steps": {
+    "ensembl": {
+      "enabled": true,
+      "required": false,
+      "timeout": 30
+    },
+    "uniprot": {
+      "enabled": true,
+      "required": true,
+      "timeout": 30,
+      "include_references": false
+    },
+    "go_terms": {
+      "enabled": true,
+      "required": false,
+      "timeout": 30,
+      "size": 10
+    },
+    "alphafold": {
+      "enabled": false,
+      "required": false,
+      "timeout": 30
+    },
+    "kegg": {
+      "enabled": false,
+      "required": false,
+      "timeout": 30,
+      "organism": "hsa"
+    },
+    "clinical_trials": {
+      "enabled": false,
+      "required": false,
+      "timeout": 30,
+      "status": "Recruiting"
+    }
+  },
+
+  "error_handling": {
+    "continue_on_error": true,
+    "max_step_failures": 3,
+    "log_errors": true
+  },
+
+  "output": {
+    "format": "json",
+    "include_metadata": true,
+    "include_summary": true,
+    "include_raw_responses": false
+  }
+}

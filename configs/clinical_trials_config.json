@@ -1,0 +1,46 @@
+{
+  "_description": "Configuration for clinical trials search script",
+  "_source": "Extracted from scripts/clinical_trials_search.py",
+
+  "api": {
+    "base_url": "https://clinicaltrials.gov/api/v2/studies",
+    "format": "json",
+    "timeout": 30
+  },
+
+  "defaults": {
+    "page_size": 20,
+    "search_type": "condition"
+  },
+
+  "limits": {
+    "max_page_size": 100,
+    "max_results": 1000
+  },
+
+  "search_options": {
+    "valid_statuses": [
+      "Recruiting",
+      "Active, not recruiting",
+      "Completed",
+      "Suspended",
+      "Terminated",
+      "Withdrawn",
+      "Enrolling by invitation",
+      "Available",
+      "No longer available",
+      "Temporarily not available",
+      "Approved for marketing"
+    ],
+    "valid_study_types": [
+      "Interventional",
+      "Observational",
+      "Expanded Access"
+    ]
+  },
+
+  "output": {
+    "format": "json",
+    "include_metadata": true
+  }
+}
