@@ -2,11 +2,13 @@
 """Offline contract checks for biocontext-mcp.
 
 Everything here runs WITHOUT network access and WITHOUT the Claude Code CLI,
-so it is safe to run in CI. It locks the failure contract that was
-previously unguarded and had been violated in practice:
+so it is safe to run in CI. It locks two contracts that were previously
+unguarded and had both been violated in practice:
 
 * failure paths -- a CLI that fails must exit non-zero (BUG-P), and a job
   whose script fails must be reported as ``failed`` (not ``completed``);
+* retry policy -- every script's inline ``_get_with_retry()`` and the shared
+  reference in ``scripts/lib/api_utils.py`` must agree (OBS-2).
 
 Run:  ./env/bin/python tests/run_offline_checks.py
 Exit: 0 only if every check passes.
@@ -104,6 +106,51 @@ def check_job_manager_failure():
           ok.get("status") == "submitted", f"status={ok.get('status')}")
 
 
+def _defaults(func_node):
+    """Return {kw: literal_value} for a FunctionDef's parameter defaults."""
+    out = {}
+    pos = func_node.args.posonlyargs + func_node.args.args
+    for arg, default in zip(pos[-len(func_node.args.defaults):], func_node.args.defaults) \
+            if func_node.args.defaults else []:
+        if isinstance(default, ast.Constant):
+            out[arg.arg] = default.value
+    for arg, default in zip(func_node.args.kwonlyargs, func_node.args.kw_defaults):
+        if isinstance(default, ast.Constant):
+            out[arg.arg] = default.value
+    return out
+
+
+def check_retry_policy_consistency():
+    print("\n[4] Retry policy consistency across scripts and the shared library")
+    expected = {"max_retries": 2, "backoff": 1.5}
+    for path in sorted((ROOT / "scripts").glob("*.py")):
+        src = path.read_text()
+        tree = ast.parse(src)
+        fn = next((n for n in ast.walk(tree)
+                   if isinstance(n, ast.FunctionDef) and n.name == "_get_with_retry"), None)
+        if fn is None:
+            check(f"{path.name}: defines _get_with_retry()", False, "not found")
+            continue
+        defaults = _defaults(fn)
+        ok_defaults = all(defaults.get(k) == v for k, v in expected.items())
+        ok_rule = "status != 429" in src and "status < 500" in src
+        check(f"{path.name}: retry defaults + 429/5xx rule",
+              ok_defaults and ok_rule,
+              f"defaults={ {k: defaults.get(k) for k in expected} } rule={ok_rule}")
+
+    lib = ast.parse((ROOT / "scripts" / "lib" / "api_utils.py").read_text())
+    shared = next((n for n in ast.walk(lib)
+                   if isinstance(n, ast.FunctionDef) and n.name == "safe_api_call_with_retry"), None)
+    shared_defaults = _defaults(shared) if shared else {}
+    check("scripts/lib/api_utils.py: shared reference matches the same defaults",
+          all(shared_defaults.get(k) == v for k, v in expected.items()),
+          f"defaults={ {k: shared_defaults.get(k) for k in expected} }")
+
+    comp = (ROOT / "scripts" / "comprehensive_gene_analysis.py").read_text()
+    check("comprehensive_gene_analysis.py: retries honour DEFAULT_CONFIG['max_retries']",
+          "_get_with_retry_cfg" in comp and 'DEFAULT_CONFIG.get("max_retries"' in comp)
+
+
 def check_server_surface():
     print("\n[5] Server surface: importable and still exposes 14 tools")
     code = ("import asyncio, json;"
@@ -127,6 +174,7 @@ def main():
     check_cli_failures()
     check_batch_failures()
     check_job_manager_failure()
+    check_retry_policy_consistency()
     check_server_surface()
 
     passed = sum(1 for _, ok, _ in results if ok)
