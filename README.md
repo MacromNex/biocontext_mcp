@@ -240,9 +240,10 @@ claude mcp list
 # (the glyph varies by Claude Code version: ✓ in some, ✔ in others)
 ```
 
-### Option 3: Configure in settings.json
+### Option 3: Configure via a JSON file
 
-Add to `~/.claude/settings.json`:
+Create `.mcp.json` in the project root (Claude Code reads project-scoped MCP
+servers from there; it prompts for approval the first time):
 
 ```json
 {
@@ -254,6 +255,12 @@ Add to `~/.claude/settings.json`:
   }
 }
 ```
+
+> **Note:** do **not** put `mcpServers` in `~/.claude/settings.json` — Claude
+> Code ignores it there (verified on 2.1.280: a server added to
+> `settings.json` never appears in `claude mcp list`). Use `.mcp.json` for
+> project scope, or `claude mcp add` (Option 2) which writes to
+> `~/.claude.json`.
 
 ---
 
