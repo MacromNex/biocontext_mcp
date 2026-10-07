@@ -2,6 +2,7 @@
 
 import uuid
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -250,12 +251,21 @@ class JobManager:
         return {"status": "success", "jobs": jobs, "total": len(jobs)}
 
     def _save_metadata(self, job_id: str, metadata: Dict):
-        """Save job metadata to disk."""
+        """Save job metadata to disk atomically.
+
+        Written to a temporary file in the same directory and moved into
+        place with os.replace, so a concurrent _load_metadata never observes
+        a half-written (or truncated) metadata.json.
+        """
         try:
             meta_file = self.jobs_dir / job_id / "metadata.json"
             meta_file.parent.mkdir(parents=True, exist_ok=True)
-            with open(meta_file, 'w') as f:
+            tmp_file = meta_file.with_suffix(".json.tmp")
+            with open(tmp_file, 'w') as f:
                 json.dump(metadata, f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_file, meta_file)
         except Exception as e:
             logger.error(f"Failed to save metadata for job {job_id}: {e}")
 
