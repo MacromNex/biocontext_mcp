@@ -22,11 +22,36 @@ import sys
 from pathlib import Path
 from typing import Union, Optional, Dict, Any, List
 import requests
+import time
 import urllib.parse
 
 # ==============================================================================
 # Configuration (extracted from use case)
 # ==============================================================================
+def _get_with_retry(url, *, max_retries: int = 2, backoff: float = 1.5, **kwargs):
+    """GET with retries on transient failures (connection errors and 5xx).
+
+    Drop-in replacement for requests.get(): a non-5xx response is returned
+    unchanged, so the caller's own raise_for_status() logic still applies.
+    """
+    delay = 1.0
+    last_error = None
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.get(url, **kwargs)
+            if response.status_code < 500:
+                return response
+            last_error = requests.HTTPError(
+                f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+            )
+        except requests.RequestException as exc:
+            last_error = exc
+        if attempt < max_retries:
+            time.sleep(delay)
+            delay *= backoff
+    raise last_error
+
+
 DEFAULT_CONFIG = {
     "quickgo_base_url": "https://www.ebi.ac.uk/QuickGO/services/annotation/search",
     "quickgo_terms_base_url": "https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms",
@@ -70,7 +95,7 @@ def get_go_terms_by_gene(
     }
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         result = response.json()
 
@@ -81,7 +106,7 @@ def get_go_terms_by_gene(
                 "geneProductId": f"UniProtKB:{gene_name}",
                 "limit": size
             }
-            response = requests.get(base_url, params=params, timeout=config["timeout"])
+            response = _get_with_retry(base_url, params=params, timeout=config["timeout"])
             response.raise_for_status()
             result = response.json()
 
@@ -121,7 +146,7 @@ def search_ontology_terms(
     }
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -134,7 +159,7 @@ def get_available_ontologies(config: Optional[Dict[str, Any]] = None) -> Dict[st
     base_url = f"{config['ols_base_url']}/ontologies"
 
     try:
-        response = requests.get(base_url, timeout=config["timeout"])
+        response = _get_with_retry(base_url, timeout=config["timeout"])
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -154,7 +179,7 @@ def get_term_details(
     encoded_term_id = urllib.parse.quote(term_id, safe='')
 
     try:
-        response = requests.get(f"{base_url}/{encoded_term_id}", timeout=config["timeout"])
+        response = _get_with_retry(f"{base_url}/{encoded_term_id}", timeout=config["timeout"])
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -175,7 +200,7 @@ def get_term_hierarchical_children(
     params = {"size": size}
 
     try:
-        response = requests.get(
+        response = _get_with_retry(
             f"{base_url}/{encoded_term_id}/hierarchicalChildren",
             params=params,
             timeout=config["timeout"]
@@ -227,7 +252,7 @@ def fetch_go_term_names(
     encoded = ",".join(urllib.parse.quote(term_id, safe='') for term_id in unique_ids)
 
     try:
-        response = requests.get(
+        response = _get_with_retry(
             f"{terms_base}/{encoded}",
             headers={"Accept": "application/json"},
             timeout=config["timeout"]

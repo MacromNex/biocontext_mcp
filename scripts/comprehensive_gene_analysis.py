@@ -28,6 +28,35 @@ import urllib.parse
 # ==============================================================================
 # Configuration (extracted and combined from all scripts)
 # ==============================================================================
+def _get_with_retry(url, *, max_retries: int = 2, backoff: float = 1.5, **kwargs):
+    """GET with retries on transient failures (connection errors and 5xx).
+
+    Drop-in replacement for requests.get(): a non-5xx response is returned
+    unchanged, so the caller's own raise_for_status() logic still applies.
+    """
+    delay = 1.0
+    last_error = None
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.get(url, **kwargs)
+            if response.status_code < 500:
+                return response
+            last_error = requests.HTTPError(
+                f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+            )
+        except requests.RequestException as exc:
+            last_error = exc
+        if attempt < max_retries:
+            time.sleep(delay)
+            delay *= backoff
+    raise last_error
+
+
+def _get_with_retry_cfg(url, **kwargs):
+    """_get_with_retry() honouring DEFAULT_CONFIG['max_retries']."""
+    return _get_with_retry(url, max_retries=DEFAULT_CONFIG.get("max_retries", 2), **kwargs)
+
+
 DEFAULT_CONFIG = {
     # UniProt
     "uniprot_base_url": "https://rest.uniprot.org/uniprotkb/search",
@@ -89,7 +118,7 @@ def get_uniprot_protein_info(
     params = {"query": query, "format": "json"}
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry_cfg(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         result = response.json()
         if not result.get("results"):
@@ -112,7 +141,7 @@ def get_alphafold_info_by_uniprot_id(uniprot_id: str, config: Optional[Dict[str,
     base_url = config["alphafold_base_url"]
 
     try:
-        response = requests.get(f"{base_url}/{uniprot_id}", timeout=config["timeout"])
+        response = _get_with_retry_cfg(f"{base_url}/{uniprot_id}", timeout=config["timeout"])
         response.raise_for_status()
         result = response.json()
         return result[0] if result else {"error": "No AlphaFold data found"}
@@ -146,7 +175,7 @@ def get_ensembl_id_from_gene_symbol(
     base_url = f"{config['ensembl_base_url']}/{species_name}/{gene_symbol}"
 
     try:
-        response = requests.get(
+        response = _get_with_retry_cfg(
             base_url,
             headers={"Content-Type": "application/json"},
             timeout=config["timeout"]
@@ -188,7 +217,7 @@ def search_studies(
     }
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry_cfg(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         result = response.json()
 
@@ -228,7 +257,7 @@ def get_kegg_id_by_gene_symbol(
     base_url = f"{config['kegg_base_url']}/find/{organism_code}"
 
     try:
-        response = requests.get(f"{base_url}/{gene_symbol}", timeout=config["timeout"])
+        response = _get_with_retry_cfg(f"{base_url}/{gene_symbol}", timeout=config["timeout"])
         response.raise_for_status()
         return {"data": response.text, "gene_symbol": gene_symbol}
     except Exception as e:
@@ -246,13 +275,13 @@ def get_go_terms_by_gene(
     params = {"symbol": gene_name, "limit": size, "taxonId": config["default_species"]}
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry_cfg(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         result = response.json()
 
         if not result.get("results") and not exact_match:
             params = {"geneProductId": f"UniProtKB:{gene_name}", "limit": size}
-            response = requests.get(base_url, params=params, timeout=config["timeout"])
+            response = _get_with_retry_cfg(base_url, params=params, timeout=config["timeout"])
             response.raise_for_status()
             result = response.json()
 
@@ -272,7 +301,7 @@ def search_ontology_terms(
     params = {"q": query, "ontology": ontology, "rows": size}
 
     try:
-        response = requests.get(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry_cfg(base_url, params=params, timeout=config["timeout"])
         response.raise_for_status()
         return response.json()
     except Exception as e:

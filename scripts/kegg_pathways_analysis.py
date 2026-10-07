@@ -22,10 +22,35 @@ import sys
 from pathlib import Path
 from typing import Union, Optional, Dict, Any
 import requests
+import time
 
 # ==============================================================================
 # Configuration (extracted from use case)
 # ==============================================================================
+def _get_with_retry(url, *, max_retries: int = 2, backoff: float = 1.5, **kwargs):
+    """GET with retries on transient failures (connection errors and 5xx).
+
+    Drop-in replacement for requests.get(): a non-5xx response is returned
+    unchanged, so the caller's own raise_for_status() logic still applies.
+    """
+    delay = 1.0
+    last_error = None
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.get(url, **kwargs)
+            if response.status_code < 500:
+                return response
+            last_error = requests.HTTPError(
+                f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+            )
+        except requests.RequestException as exc:
+            last_error = exc
+        if attempt < max_retries:
+            time.sleep(delay)
+            delay *= backoff
+    raise last_error
+
+
 DEFAULT_CONFIG = {
     "base_url": "https://rest.kegg.jp",
     "default_organism": "hsa",  # Homo sapiens
@@ -88,7 +113,7 @@ def get_kegg_id_by_gene_symbol(
     base_url = f"{config['base_url']}/find/{organism_code}"
 
     try:
-        response = requests.get(f"{base_url}/{gene_symbol}", timeout=config["timeout"])
+        response = _get_with_retry(f"{base_url}/{gene_symbol}", timeout=config["timeout"])
         response.raise_for_status()
         return {"data": response.text, "gene_symbol": gene_symbol}
     except Exception as e:
@@ -129,7 +154,7 @@ def query_kegg(
     url = "/".join(url_parts)
 
     try:
-        response = requests.get(url, timeout=config["timeout"])
+        response = _get_with_retry(url, timeout=config["timeout"])
         response.raise_for_status()
         return {"data": response.text}
     except Exception as e:
