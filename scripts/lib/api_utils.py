@@ -61,22 +61,31 @@ def safe_api_call_with_retry(
     func,
     max_retries: int = 2,
     delay: float = 1.0,
+    backoff: float = 1.5,
     *args,
     **kwargs
 ) -> Dict[str, Any]:
     """
     Call API function with retry logic and error handling.
 
+    This is the reference implementation of the retry policy used by the
+    runtime scripts. Those scripts are deliberately self-contained (see
+    scripts/lib/README.md), so each one carries an inlined copy called
+    ``_get_with_retry()`` that retries connection errors, HTTP 429 and
+    HTTP 5xx with the same backoff. Keep the two in sync if you change this.
+
     Args:
         func: Function to call
         max_retries: Maximum number of retries
-        delay: Delay between retries in seconds
+        delay: Delay before the first retry, in seconds
+        backoff: Multiplier applied to the delay after each retry
         *args: Function arguments
         **kwargs: Function keyword arguments
 
     Returns:
         Dict with status and data/error information
     """
+    wait = delay
     for attempt in range(max_retries + 1):
         try:
             result = func(*args, **kwargs)
@@ -84,7 +93,8 @@ def safe_api_call_with_retry(
             # If result has error, it's an API error (not an exception)
             if isinstance(result, dict) and "error" in result:
                 if attempt < max_retries:
-                    time.sleep(delay)
+                    time.sleep(wait)
+                    wait *= backoff
                     continue
                 return {"status": "api_error", "error": result["error"], "data": None}
 
@@ -92,7 +102,8 @@ def safe_api_call_with_retry(
 
         except Exception as e:
             if attempt < max_retries:
-                time.sleep(delay)
+                time.sleep(wait)
+                wait *= backoff
                 continue
             return {"status": "exception", "error": str(e), "data": None}
 

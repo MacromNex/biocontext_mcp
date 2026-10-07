@@ -69,6 +69,18 @@ result = make_api_request(
 - `validate_api_response()` - Validate response structure
 - `RateLimiter` - Simple rate limiting class
 
+## Relationship to the Runtime Scripts
+
+None of the runtime scripts import this library. That is intentional: the
+scripts are shipped as self-contained files (they can be copied out and run
+alone), so each one carries an inlined copy of the retry helper instead —
+`_get_with_retry()` in every `scripts/*.py`.
+
+The canonical retry policy lives here (`safe_api_call_with_retry()`):
+connection errors, HTTP 429 and HTTP 5xx are retried twice with a 1s delay
+and a 1.5x backoff; other responses are passed straight back to the caller.
+If you change one, change the other so they do not drift.
+
 ## Usage Patterns
 
 ### In Self-Contained Scripts
