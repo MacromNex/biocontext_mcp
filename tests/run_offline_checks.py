@@ -8,7 +8,9 @@ unguarded and had both been violated in practice:
 * failure paths -- a CLI that fails must exit non-zero (BUG-P), and a job
   whose script fails must be reported as ``failed`` (not ``completed``);
 * retry policy -- every script's inline ``_get_with_retry()`` and the shared
-  reference in ``scripts/lib/api_utils.py`` must agree (OBS-2).
+  reference in ``scripts/lib/api_utils.py`` must agree (OBS-2);
+* dependency declaration -- requirements.txt must cover every third-party
+  import in src/ and scripts/.
 
 Run:  ./env/bin/python tests/run_offline_checks.py
 Exit: 0 only if every check passes.
@@ -17,6 +19,7 @@ Exit: 0 only if every check passes.
 import ast
 import asyncio
 import json
+import re
 import subprocess
 import sys
 import time
@@ -151,6 +154,48 @@ def check_retry_policy_consistency():
           "_get_with_retry_cfg" in comp and 'DEFAULT_CONFIG.get("max_retries"' in comp)
 
 
+def _declared_requirements():
+    """Requirement names declared in requirements.txt (comments stripped)."""
+    names = set()
+    for line in (ROOT / "requirements.txt").read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            names.add(re.split(r"[=<>!~\[]", line, 1)[0].strip().lower())
+    return names
+
+
+def check_dependency_declaration():
+    """Every third-party import in the runtime code must be declared.
+
+    Guards the class of drift behind BUG-H/I: the code starts importing
+    something that requirements.txt does not pin, so a fresh environment
+    behaves differently from the verified one.
+    """
+    print("\n[6] Dependency declaration covers every third-party import")
+    stdlib = set(sys.stdlib_module_names)
+    local = {p.stem for p in list((ROOT / "src").rglob("*.py")) +
+                            list((ROOT / "scripts").rglob("*.py"))}
+    local |= {d.name for d in (ROOT / "scripts").iterdir() if d.is_dir()}
+    local |= {"src", "jobs", "lib"}
+
+    imported = set()
+    for root in (ROOT / "src", ROOT / "scripts"):
+        for path in root.rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.Import):
+                    imported |= {a.name.split(".")[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                    imported.add(node.module.split(".")[0])
+
+    third_party = {m for m in imported if m not in stdlib and m not in local}
+    declared = _declared_requirements()
+    missing = sorted(third_party - declared)
+    check("every third-party import is declared in requirements.txt",
+          not missing,
+          f"third_party={sorted(third_party)} declared={sorted(declared)}"
+          + (f" MISSING={missing}" if missing else ""))
+
+
 def check_server_surface():
     print("\n[5] Server surface: importable and still exposes 14 tools")
     code = ("import asyncio, json;"
@@ -176,6 +221,7 @@ def main():
     check_job_manager_failure()
     check_retry_policy_consistency()
     check_server_surface()
+    check_dependency_declaration()
 
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)

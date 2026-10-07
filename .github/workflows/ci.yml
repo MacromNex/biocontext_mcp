@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Deterministic, network-free checks. This is the job that gates every
+  # push / PR: it installs the pinned dependencies from requirements.txt and
+  # then runs the offline contract suite.
+  offline-checks:
+    name: Offline contract checks (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Byte-compile every source file
+        run: python -m compileall -q src scripts tests
+
+      - name: Offline contract checks
+        run: python tests/run_offline_checks.py
+
+  # Live-API suite. Deliberately manual: it calls six real public APIs and it
+  # needs the Claude Code CLI registered against this checkout, so it is not
+  # deterministic enough to gate pushes. Its commands are the same ones that
+  # were executed by hand for the 2026-10-07 report (6/6, 100%).
+  live-integration:
+    name: Live API + Claude Code integration (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install the Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Register this checkout with Claude Code
+        run: claude mcp add biocontext-mcp -- "$(command -v python)" "$PWD/src/server.py"
+
+      - name: Verify the server is connected
+        run: claude mcp list
+
+      - name: Run the live integration suite
+        run: python tests/run_integration_tests.py
