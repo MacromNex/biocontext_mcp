@@ -48,8 +48,7 @@ biocontext_mcp/
 ├── examples/
 │   └── data/               # Demo data files
 ├── configs/                # Configuration templates
-├── jobs/                   # Background job storage
-└── repo/                   # Original repository
+└── jobs/                   # Background job storage
 ```
 
 ---
