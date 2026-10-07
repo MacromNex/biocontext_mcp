@@ -146,6 +146,7 @@ python scripts/uniprot_protein_lookup.py \
 - `--species`: Species taxonomy ID (default: 9606 for human)
 - `--output, -o`: Output file path (JSON format)
 - `--config, -c`: Configuration file (optional)
+- `--gene-file`: File with one gene symbol per line (batch mode; mutually exclusive with the single-value inputs above)
 
 #### AlphaFold Structure Lookup
 
@@ -178,6 +179,17 @@ python scripts/clinical_trials_search.py \
   --search-type intervention \
   --output results/immunotherapy_trials.json
 ```
+
+**Parameters:**
+- `--condition`: Medical condition (e.g., "breast cancer")
+- `--condition-file`: File with one condition per line (batch mode)
+- `--intervention`: Intervention/treatment to search for
+- `--location`: Geographic location
+- `--status`: Study status (e.g., "Recruiting")
+- `--search-type`: `condition` | `intervention` | `location` (default: condition)
+- `--page-size`: Number of results per page
+- `--output, -o`: Output file path (JSON format)
+- `--config, -c`: Configuration file (optional)
 
 #### Comprehensive Gene Analysis
 
