@@ -67,7 +67,7 @@ The fastest way to get started:
 
 ```bash
 # Navigate to the MCP directory
-cd /mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp
+cd "$(git rev-parse --show-toplevel)"
 
 # Use the provided quick setup script
 bash quick_setup.sh
@@ -79,7 +79,7 @@ If you prefer step-by-step installation:
 
 ```bash
 # Navigate to the project directory
-cd /mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp
+cd "$(git rev-parse --show-toplevel)"
 
 # Create conda environment (use mamba if available)
 mamba create -p ./env python=3.12 -y
@@ -208,7 +208,7 @@ python scripts/comprehensive_gene_analysis.py \
 
 ```bash
 # Install MCP server for Claude Code
-cd /mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp
+cd "$(git rev-parse --show-toplevel)"
 fastmcp install src/server.py --name biocontext-mcp
 ```
 
@@ -216,7 +216,7 @@ fastmcp install src/server.py --name biocontext-mcp
 
 ```bash
 # Add MCP server to Claude Code
-cd /mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp
+cd "$(git rev-parse --show-toplevel)"
 claude mcp add biocontext-mcp -- $(pwd)/env/bin/python $(pwd)/src/server.py
 
 # Verify installation
@@ -232,8 +232,8 @@ Add to `~/.claude/settings.json`:
 {
   "mcpServers": {
     "biocontext-mcp": {
-      "command": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/env/bin/python",
-      "args": ["/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/src/server.py"]
+      "command": "/path/to/biocontext_mcp/env/bin/python",
+      "args": ["/path/to/biocontext_mcp/src/server.py"]
     }
   }
 }
@@ -323,8 +323,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "biocontext-mcp": {
-      "command": "/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/env/bin/python",
-      "args": ["/mnt/data/done_projects/2026/BioMolMCP/NucleicMCP/tool-mcps/biocontext_mcp/src/server.py"]
+      "command": "/path/to/biocontext_mcp/env/bin/python",
+      "args": ["/path/to/biocontext_mcp/src/server.py"]
     }
   }
 }
