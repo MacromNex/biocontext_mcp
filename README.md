@@ -140,10 +140,10 @@ python scripts/uniprot_protein_lookup.py \
 ```
 
 **Parameters:**
-- `--gene-symbol, -g`: Gene symbol (e.g., TP53, BRCA1)
-- `--protein-id, -p`: UniProt protein ID (e.g., P04637)
-- `--protein-name, -n`: Protein name search
-- `--species, -s`: Species taxonomy ID (default: 9606 for human)
+- `--gene-symbol`: Gene symbol (e.g., TP53, BRCA1)
+- `--protein-id`: UniProt protein ID (e.g., P04637)
+- `--protein-name`: Protein name search
+- `--species`: Species taxonomy ID (default: 9606 for human)
 - `--output, -o`: Output file path (JSON format)
 - `--config, -c`: Configuration file (optional)
 
