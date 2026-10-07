@@ -217,10 +217,15 @@ python scripts/comprehensive_gene_analysis.py \
 ### Option 1: Using fastmcp (Recommended)
 
 ```bash
-# Install MCP server for Claude Code
+# Install MCP server for Claude Code (FastMCP 4.x syntax)
 cd "$(git rev-parse --show-toplevel)"
-fastmcp install src/server.py --name biocontext-mcp
+mamba run -p ./env fastmcp install claude-code src/server.py --name biocontext-mcp
 ```
+
+> **Note:** FastMCP 2.x took the server file as the first positional argument
+> (`fastmcp install src/server.py --name X`). FastMCP 4.x requires a client
+> sub-command (`fastmcp install claude-code src/server.py --name X`); with the
+> old form, FastMCP 4.0.11 aborts with `Unknown command "src/server.py"`.
 
 ### Option 2: Manual Installation for Claude Code
 
@@ -231,7 +236,8 @@ claude mcp add biocontext-mcp -- $(pwd)/env/bin/python $(pwd)/src/server.py
 
 # Verify installation
 claude mcp list
-# Should show: biocontext-mcp: ... - ✓ Connected
+# Should show: biocontext-mcp: ... - ✔ Connected
+# (the glyph varies by Claude Code version: ✓ in some, ✔ in others)
 ```
 
 ### Option 3: Configure in settings.json
