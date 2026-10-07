@@ -802,7 +802,8 @@ Based on [knowledgebase-mcp](https://github.com/coderabbitai/knowledgebase-mcp) 
 
 ---
 
-*Generated: June 5, 2026*  
-*Environment: Python 3.12.12, FastMCP 2.13.1*  
+*Generated: June 5, 2026 (generation-time environment)*  
+*Generated with: Python 3.12.12, FastMCP 2.13.1*  
+*Supported floor: Python 3.12+, FastMCP 3.4.0+ (see Development Environment)*  
 *Tools: 14 MCP tools, 7 standalone scripts*  
 *Coverage: 6 major biomedical databases*
