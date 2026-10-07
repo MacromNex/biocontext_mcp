@@ -24,7 +24,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +74,68 @@ def check_cli_failures():
                            "--config", f"{MISSING}.json"])
         check(f"{script}: missing --config -> exit!=0 with a message",
               rc != 0 and "❌ Error" in out, f"exit={rc}")
+
+
+
+# which config keys must be redirected to the stub server so that each script
+# fails in its *runtime* path (not in argparse and not while loading a config)
+RUNTIME_CONFIG_KEYS = {
+    "uniprot_protein_lookup.py": ["base_url"],
+    "alphafold_structure_lookup.py": ["uniprot_base_url", "alphafold_base_url"],
+    "clinical_trials_search.py": ["base_url"],
+    "kegg_pathways_analysis.py": ["base_url"],
+    "gene_ontology_search.py": ["quickgo_base_url", "quickgo_terms_base_url", "ols_base_url"],
+    "ensembl_gene_lookup.py": ["base_url"],
+    "comprehensive_gene_analysis.py": [
+        "ensembl_base_url", "uniprot_base_url", "alphafold_base_url",
+        "trials_base_url", "kegg_base_url", "quickgo_base_url", "ols_base_url",
+    ],
+}
+
+
+class _AlwaysNotFound(BaseHTTPRequestHandler):
+    """Every request 404s: a fast, offline stand-in for a broken upstream.
+
+    404 is deliberately not retried by the scripts, so this stays fast.
+    """
+
+    def do_GET(self):  # noqa: N802 (http.server API)
+        self.send_response(404)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"error": "stub upstream is down"}')
+
+    def log_message(self, *args):  # silence the default stderr logging
+        pass
+
+
+def check_runtime_failure_contract():
+    """A script whose upstream is unreachable must exit non-zero.
+
+    This is the path BUG-P (exit code) and BUG-Q (comprehensive headline)
+    fixed. The deliberate CI negative test showed the earlier suite only
+    covered the --config path and let a runtime-path regression through.
+    """
+    print("\n[1b] Runtime failure contract: unreachable upstream -> exit!=0")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _AlwaysNotFound)
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        for script, keys in RUNTIME_CONFIG_KEYS.items():
+            cfg = {key: f"{base}/{key}" for key in keys}
+            # keep the failure fast and independent of any local cache
+            cfg.update({"use_cache": False, "cache_path": "/nonexistent/cache.json",
+                        "delay": 0, "max_retries": 0})
+            with tempfile.TemporaryDirectory() as tmp:
+                cfg_path = Path(tmp) / "config.json"
+                cfg_path.write_text(json.dumps(cfg))
+                rc, out = run_cli([ROOT / "scripts" / script, *SCRIPTS[script],
+                                   "--config", str(cfg_path)], timeout=180)
+            check(f"{script}: unreachable upstream -> exit!=0",
+                  rc != 0 and "❌ Error" in out, f"exit={rc}")
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def check_batch_failures():
@@ -267,6 +331,7 @@ def main():
     print(f"Offline contract checks for {ROOT}")
     print(f"Interpreter: {PYTHON}")
     check_cli_failures()
+    check_runtime_failure_contract()
     check_batch_failures()
     check_job_manager_failure()
     check_retry_policy_consistency()
