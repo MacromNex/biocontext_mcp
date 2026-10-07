@@ -89,9 +89,6 @@ mamba create -p ./env python=3.12 -y
 mamba activate ./env
 # or: conda activate ./env
 
-# Install core dependencies from repository
-cd repo/knowledgebase-mcp && pip install -e . && cd ../..
-
 # Install MCP dependencies
 pip install fastmcp loguru --ignore-installed
 
@@ -597,7 +594,6 @@ Use uniprot_protein_lookup with gene_symbol "TP53" and config from @configs/unip
 # Recreate environment
 mamba create -p ./env python=3.12 -y
 mamba activate ./env
-cd repo/knowledgebase-mcp && pip install -e . && cd ../..
 pip install fastmcp loguru --ignore-installed
 ```
 

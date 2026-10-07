@@ -12,19 +12,13 @@ echo "=========================================="
 cd "$(dirname "$0")"
 
 echo ""
-echo "[Step 1/3] Running setup command..."
+echo "[Step 1/2] Running setup command..."
 echo "Command: (command -v mamba >/dev/null 2>&1 && mamba create -p ./env python=3.12 -y) || (c..."
 
 (command -v mamba >/dev/null 2>&1 && mamba create -p ./env python=3.12 -y) || (command -v conda >/dev/null 2>&1 && conda create -p ./env python=3.12 -y) || (echo "Warning: Neither mamba nor conda found, creating venv instead" && python3 -m venv ./env)
 
 echo ""
-echo "[Step 2/3] Running setup command..."
-echo "Command: cd repo/knowledgebase-mcp && ../../env/bin/pip install -e . && cd ../.."
-
-cd repo/knowledgebase-mcp && ../../env/bin/pip install -e . && cd ../..
-
-echo ""
-echo "[Step 3/3] Running setup command..."
+echo "[Step 2/2] Running setup command..."
 echo "Command: ./env/bin/pip install fastmcp loguru --ignore-installed"
 
 ./env/bin/pip install fastmcp loguru --ignore-installed
