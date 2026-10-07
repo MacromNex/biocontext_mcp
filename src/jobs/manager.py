@@ -3,6 +3,7 @@
 import uuid
 import json
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from datetime import datetime
@@ -87,7 +88,7 @@ class JobManager:
 
             try:
                 # Build command
-                cmd = ["python3", script_path]
+                cmd = [sys.executable, script_path]
                 for key, value in args.items():
                     if value is not None:
                         cmd.extend([f"--{key.replace('_', '-')}", str(value)])
