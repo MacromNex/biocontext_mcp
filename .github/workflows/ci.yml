@@ -71,5 +71,8 @@ jobs:
       - name: Verify the server is connected
         run: claude mcp list
 
-      - name: Run the live integration suite
-        run: python tests/run_integration_tests.py
+      - name: Run the live test suites
+        run: |
+          python tests/run_integration_tests.py
+          python tests/test_direct_tools.py
+          python tests/test_mcp_tools.py

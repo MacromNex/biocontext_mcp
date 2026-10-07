@@ -67,14 +67,18 @@ def test_import_all_scripts():
     for script in scripts:
         try:
             module = __import__(script)
-            run_func = getattr(module, f"run_{script.replace('_lookup', '_lookup').replace('_search', '_search').replace('_analysis', '_analysis')}")
-            print(f"✅ Successfully imported {script} with function {run_func.__name__}")
         except ImportError as e:
-            print(f"❌ Failed to import {script}: {e}")
+            print(f"FAILED to import {script}: {e}")
             return False
-        except AttributeError as e:
-            print(f"❌ Failed to find run function in {script}: {e}")
+
+        # The entry point is named differently per script (run_uniprot_lookup,
+        # run_kegg_analysis, ...), so discover it instead of guessing a name.
+        run_funcs = [name for name in dir(module)
+                     if name.startswith("run_") and callable(getattr(module, name))]
+        if not run_funcs:
+            print(f"FAILED to find a run*() function in {script}")
             return False
+        print(f"OK imported {script} with function(s) {', '.join(run_funcs)}")
 
     return True
 
@@ -109,6 +113,8 @@ if __name__ == "__main__":
     print(f"\nTest Summary: {passed} passed, {failed} failed")
 
     if failed == 0:
-        print("🎉 All direct tests passed!")
-    else:
-        print(f"⚠️  {failed} tests failed")
+        print("All direct tests passed.")
+        sys.exit(0)
+
+    print(f"{failed} tests failed")
+    sys.exit(1)

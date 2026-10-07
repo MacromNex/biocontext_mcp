@@ -4,6 +4,7 @@ Test suite for MCP tools in biocontext-mcp server.
 """
 
 import sys
+import asyncio
 from pathlib import Path
 import json
 import tempfile
@@ -15,23 +16,37 @@ sys.path.insert(0, str(root_dir / "scripts"))
 
 from server import mcp
 
+
+def call_tool(name, arguments):
+    """Invoke an MCP tool and return its structured payload.
+
+    FastMCP 4.x: ``mcp.call_tool`` is async and returns a ToolResult whose
+    payload lives in ``structured_content``. FastMCP 2.x returned the dict
+    directly and synchronously, which is what this suite was written against.
+    """
+    result = asyncio.run(mcp.call_tool(name, arguments))
+    return getattr(result, "structured_content", None) or result
+
+
 class TestSyncTools:
     """Test synchronous MCP tools."""
 
     def test_uniprot_protein_lookup_by_gene(self):
         """Test UniProt lookup with gene symbol."""
-        result = mcp.call_tool("uniprot_protein_lookup", {
+        result = call_tool("uniprot_protein_lookup", {
             "gene_symbol": "TP53",
             "species": "9606"
         })
 
         assert result["status"] == "success", f"Expected success, got: {result}"
+        # The tool contract is {status, result, output_file, metadata}; there
+        # is no "data" key (that shape belongs to scripts/lib/api_utils).
         assert "result" in result
-        assert "data" in result
+        assert "metadata" in result
 
     def test_uniprot_protein_lookup_by_id(self):
         """Test UniProt lookup with protein ID."""
-        result = mcp.call_tool("uniprot_protein_lookup", {
+        result = call_tool("uniprot_protein_lookup", {
             "protein_id": "P04637"
         })
 
@@ -40,7 +55,7 @@ class TestSyncTools:
 
     def test_alphafold_structure_lookup(self):
         """Test AlphaFold structure lookup."""
-        result = mcp.call_tool("alphafold_structure_lookup", {
+        result = call_tool("alphafold_structure_lookup", {
             "protein_symbol": "TP53",
             "species": "9606"
         })
@@ -50,7 +65,7 @@ class TestSyncTools:
 
     def test_clinical_trials_search(self):
         """Test clinical trials search."""
-        result = mcp.call_tool("clinical_trials_search", {
+        result = call_tool("clinical_trials_search", {
             "condition": "lung cancer",
             "status": "Recruiting",
             "page_size": 2
@@ -61,7 +76,7 @@ class TestSyncTools:
 
     def test_kegg_pathways_analysis(self):
         """Test KEGG pathways analysis."""
-        result = mcp.call_tool("kegg_pathways_analysis", {
+        result = call_tool("kegg_pathways_analysis", {
             "gene_symbol": "EGFR",
             "organism": "hsa",
             "include_pathways": False
@@ -72,7 +87,7 @@ class TestSyncTools:
 
     def test_gene_ontology_search(self):
         """Test Gene Ontology search."""
-        result = mcp.call_tool("gene_ontology_search", {
+        result = call_tool("gene_ontology_search", {
             "gene_name": "BRCA1",
             "search_type": "gene",
             "size": 5
@@ -83,7 +98,7 @@ class TestSyncTools:
 
     def test_ensembl_gene_lookup(self):
         """Test Ensembl gene lookup."""
-        result = mcp.call_tool("ensembl_gene_lookup", {
+        result = call_tool("ensembl_gene_lookup", {
             "gene_symbol": "BRCA1",
             "species": "9606"
         })
@@ -96,7 +111,7 @@ class TestJobManagement:
 
     def test_submit_comprehensive_analysis(self):
         """Test submitting a comprehensive analysis job."""
-        result = mcp.call_tool("submit_comprehensive_analysis", {
+        result = call_tool("submit_comprehensive_analysis", {
             "gene_symbol": "TP53",
             "species": "9606",
             "include_structure": False,
@@ -110,13 +125,13 @@ class TestJobManagement:
 
         # Test job status check
         job_id = result["job_id"]
-        status = mcp.call_tool("get_job_status", {"job_id": job_id})
+        status = call_tool("get_job_status", {"job_id": job_id})
         assert status["job_id"] == job_id
         assert status["status"] in ["pending", "running", "completed", "failed"]
 
     def test_list_jobs(self):
         """Test listing jobs."""
-        result = mcp.call_tool("list_jobs", {})
+        result = call_tool("list_jobs", {})
 
         assert result["status"] == "success", f"Expected success, got: {result}"
         assert "jobs" in result
@@ -125,7 +140,7 @@ class TestJobManagement:
     def test_job_management_workflow(self):
         """Test complete job management workflow."""
         # Submit a job
-        submit_result = mcp.call_tool("submit_comprehensive_analysis", {
+        submit_result = call_tool("submit_comprehensive_analysis", {
             "gene_symbol": "EGFR",
             "job_name": "test_workflow"
         })
@@ -133,12 +148,12 @@ class TestJobManagement:
         job_id = submit_result["job_id"]
 
         # Check status
-        status_result = mcp.call_tool("get_job_status", {"job_id": job_id})
+        status_result = call_tool("get_job_status", {"job_id": job_id})
         assert status_result["job_id"] == job_id
         assert "status" in status_result
 
         # Get logs (should work even if job hasn't started)
-        log_result = mcp.call_tool("get_job_log", {"job_id": job_id, "tail": 10})
+        log_result = call_tool("get_job_log", {"job_id": job_id, "tail": 10})
         assert log_result["status"] in ["success", "error"]  # May not exist yet
 
 class TestErrorHandling:
@@ -146,21 +161,21 @@ class TestErrorHandling:
 
     def test_uniprot_missing_params(self):
         """Test UniProt with missing parameters."""
-        result = mcp.call_tool("uniprot_protein_lookup", {})
+        result = call_tool("uniprot_protein_lookup", {})
 
         # Should either work (return error in result) or fail gracefully
         assert "status" in result
 
     def test_invalid_job_id(self):
         """Test job status with invalid job ID."""
-        result = mcp.call_tool("get_job_status", {"job_id": "invalid_id"})
+        result = call_tool("get_job_status", {"job_id": "invalid_id"})
 
         assert result["status"] == "error"
         assert "not found" in result["error"]
 
     def test_kegg_invalid_gene(self):
         """Test KEGG with invalid gene symbol."""
-        result = mcp.call_tool("kegg_pathways_analysis", {
+        result = call_tool("kegg_pathways_analysis", {
             "gene_symbol": "INVALID_GENE_SYMBOL_12345"
         })
 
