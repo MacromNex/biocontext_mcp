@@ -118,7 +118,10 @@ class MCPTestRunner:
                 ["claude", "mcp", "list"], capture_output=True, text=True, timeout=30
             )
 
-            if "biocontext-mcp" in result.stdout and "✓ Connected" in result.stdout:
+            # Claude Code's checkmark glyph varies by version (U+2713 vs
+            # U+2714), so match the words rather than the exact symbol.
+            connected = "Connected" in result.stdout and "Failed" not in result.stdout
+            if "biocontext-mcp" in result.stdout and connected:
                 self.results["tests"]["claude_code_integration"] = {
                     "status": "passed",
                     "output": "Server registered and connected"
