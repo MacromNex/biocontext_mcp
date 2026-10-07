@@ -29,6 +29,7 @@ import urllib.parse
 # ==============================================================================
 DEFAULT_CONFIG = {
     "quickgo_base_url": "https://www.ebi.ac.uk/QuickGO/services/annotation/search",
+    "quickgo_terms_base_url": "https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms",
     "ols_base_url": "https://www.ebi.ac.uk/ols/api",
     "default_taxon_id": "9606",  # Human
     "default_size": 10,
@@ -205,18 +206,68 @@ def get_cell_ontology_terms(
 # ==============================================================================
 # Helper Functions
 # ==============================================================================
-def parse_go_annotation_results(go_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Parse QuickGO annotation results."""
+def fetch_go_term_names(
+    go_ids: List[str],
+    config: Optional[Dict[str, Any]] = None
+) -> Dict[str, str]:
+    """Resolve GO term ids to human-readable names with ONE QuickGO request.
+
+    The annotation/search endpoint returns ``goName: null``, so names have to
+    come from the ontology term endpoint. It accepts a comma-separated id list,
+    which keeps this to a single extra call per annotation batch.
+
+    Returns a mapping {go_id: name}; an empty dict if the lookup fails.
+    """
+    config = {**DEFAULT_CONFIG, **(config or {})}
+    unique_ids = sorted({term_id for term_id in go_ids if term_id})
+    if not unique_ids:
+        return {}
+
+    terms_base = config["quickgo_terms_base_url"]
+    encoded = ",".join(urllib.parse.quote(term_id, safe='') for term_id in unique_ids)
+
+    try:
+        response = requests.get(
+            f"{terms_base}/{encoded}",
+            headers={"Accept": "application/json"},
+            timeout=config["timeout"]
+        )
+        response.raise_for_status()
+        data = response.json()
+    except Exception:
+        return {}
+
+    return {
+        entry.get("id"): entry.get("name", "")
+        for entry in data.get("results", [])
+        if entry.get("id")
+    }
+
+
+def parse_go_annotation_results(
+    go_data: Dict[str, Any],
+    config: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
+    """Parse QuickGO annotation results, filling in missing GO term names."""
     if "error" in go_data:
         return go_data
 
     results = go_data.get("results", [])
+
+    # Annotation results carry goName: null, so resolve the names separately.
+    term_names: Dict[str, str] = {}
+    if any(not annotation.get("goName") for annotation in results):
+        term_names = fetch_go_term_names(
+            [annotation.get("goId", "") for annotation in results], config
+        )
+
     parsed_annotations = []
 
     for annotation in results:
+        go_id = annotation.get("goId", "")
         parsed_annotations.append({
-            "go_id": annotation.get("goId", ""),
-            "go_name": annotation.get("goName", ""),
+            "go_id": go_id,
+            "go_name": annotation.get("goName") or term_names.get(go_id, ""),
             "go_aspect": annotation.get("goAspect", ""),
             "evidence_code": annotation.get("goEvidence", ""),
             "gene_product_id": annotation.get("geneProductId", ""),
@@ -317,7 +368,7 @@ def run_gene_ontology_search(
             exact_match=exact_match,
             config=config
         )
-        result = parse_go_annotation_results(raw_result)
+        result = parse_go_annotation_results(raw_result, config=config)
         result["search_type"] = "gene_annotation"
         result["gene_name"] = gene_name
 
