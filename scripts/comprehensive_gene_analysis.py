@@ -609,7 +609,13 @@ def run_comprehensive_analysis(
         with open(output_path, 'w') as f:
             json.dump(analysis_results, f, indent=2)
 
-    print(f"\n✅ Comprehensive analysis completed for {gene_symbol}", file=sys.stderr)
+    failed_steps = [name for name, step in analysis_results["summary"].items()
+                    if step.get("status") != "success"]
+    if failed_steps:
+        print(f"\n⚠️  Comprehensive analysis finished with {len(failed_steps)} failed "
+              f"step(s): {', '.join(failed_steps)}", file=sys.stderr)
+    else:
+        print(f"\n✅ Comprehensive analysis completed for {gene_symbol}", file=sys.stderr)
 
     return {
         "result": analysis_results,
@@ -729,12 +735,23 @@ def main():
 
         print(f"\n📊 Analysis Summary for {args.gene_symbol}:")
 
+        succeeded, failed = [], []
         for step_name, step_summary in summary.items():
             status = step_summary.get('status', 'unknown')
             if status == 'success':
+                succeeded.append(step_name)
                 print(f"  ✓ {step_name.replace('_', ' ').title()}: Success")
             else:
+                failed.append(step_name)
                 print(f"  ✗ {step_name.replace('_', ' ').title()}: Failed")
+
+        if summary and not succeeded:
+            print(f"❌ Error: every analysis step failed "
+                  f"({len(failed)}/{len(summary)})", file=sys.stderr)
+            sys.exit(1)
+        if failed:
+            print(f"⚠️  {len(failed)}/{len(summary)} step(s) failed: {', '.join(failed)}",
+                  file=sys.stderr)
 
         return result
 
