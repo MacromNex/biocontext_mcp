@@ -7,7 +7,7 @@ Original Use Case: examples/use_case_1_uniprot_protein_lookup.py
 Dependencies Removed: Inlined get_uniprot_protein_info from patches/fix_use_case_functions.py
 
 Usage:
-    python scripts/uniprot_protein_lookup.py --input <gene_symbol> --output <output_file>
+    python scripts/uniprot_protein_lookup.py --gene-symbol <gene_symbol> --output <output_file>
 
 Example:
     python scripts/uniprot_protein_lookup.py --gene-symbol TP53 --species 9606 --output results/tp53_uniprot.json
