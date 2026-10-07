@@ -156,7 +156,7 @@ class MCPTestRunner:
                     "status": "passed",
                     "tested_gene": gene_symbol,
                     "result_type": type(result).__name__,
-                    "has_data": bool(result.get("proteins"))
+                    "has_data": bool(result.get("result"))
                 }
                 return True
             else:
