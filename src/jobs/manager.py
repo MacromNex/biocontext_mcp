@@ -246,7 +246,7 @@ class JobManager:
             return {"status": "error", "error": f"Failed to list jobs: {e}"}
 
         # Sort by submission time (newest first)
-        jobs.sort(key=lambda x: x.get("submitted_at", ""), reverse=True)
+        jobs.sort(key=lambda x: x.get("submitted_at") or "", reverse=True)
 
         return {"status": "success", "jobs": jobs, "total": len(jobs)}
 
