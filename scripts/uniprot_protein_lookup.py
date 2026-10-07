@@ -230,6 +230,10 @@ def main():
         "--gene-file",
         help="File with one gene symbol per line (batch mode)"
     )
+    input_group.add_argument(
+        "--protein-id-file",
+        help="File with one UniProt protein ID per line (batch mode)"
+    )
 
     parser.add_argument(
         "--species",
@@ -270,41 +274,47 @@ def main():
         "timeout": args.timeout
     }
 
-    # Batch mode: process one gene symbol per line from --gene-file
-    if args.gene_file:
+    # Batch mode: one identifier per line from --gene-file / --protein-id-file
+    batch_file = args.gene_file or args.protein_id_file
+    if batch_file:
+        by_gene = bool(args.gene_file)
+        id_label = "gene symbol" if by_gene else "protein ID"
+        id_key = "gene_symbol" if by_gene else "protein_id"
+        file_key = "gene_file" if by_gene else "protein_id_file"
+
         try:
-            symbols = [
+            identifiers = [
                 line.strip()
-                for line in Path(args.gene_file).read_text().splitlines()
+                for line in Path(batch_file).read_text().splitlines()
                 if line.strip() and not line.strip().startswith("#")
             ]
         except OSError as e:
-            print(f"❌ Error: cannot read --gene-file: {e}", file=sys.stderr)
+            print(f"❌ Error: cannot read --{'gene-file' if by_gene else 'protein-id-file'}: {e}", file=sys.stderr)
             sys.exit(1)
 
-        if not symbols:
-            print(f"❌ Error: --gene-file {args.gene_file} contains no gene symbols", file=sys.stderr)
+        if not identifiers:
+            print(f"❌ Error: {batch_file} contains no {id_label}s", file=sys.stderr)
             sys.exit(1)
 
         results = {}
-        for symbol in symbols:
+        for identifier in identifiers:
             try:
                 r = run_uniprot_lookup(
-                    gene_symbol=symbol,
                     species=args.species,
                     output_file=None,
                     config=config,
+                    **{id_key: identifier},
                     **cli_config
                 )
-                results[symbol] = r["result"]
+                results[identifier] = r["result"]
             except Exception as e:
-                results[symbol] = {"error": str(e)}
+                results[identifier] = {"error": str(e)}
 
         output_data = {
             "results": results,
             "metadata": {
-                "gene_file": args.gene_file,
-                "gene_count": len(symbols),
+                file_key: batch_file,
+                "count": len(identifiers),
                 "species": args.species,
                 "timestamp": __import__('datetime').datetime.now().isoformat(),
                 "config": config
@@ -319,11 +329,11 @@ def main():
                 json.dump(output_data, f, indent=2)
 
         succeeded = sum(1 for v in results.values() if "error" not in v)
-        print(f"✅ Success: UniProt batch lookup completed ({succeeded}/{len(symbols)} succeeded)")
+        print(f"✅ Success: UniProt batch lookup completed ({succeeded}/{len(identifiers)} succeeded)")
         if output_path:
             print(f"📄 Output saved: {output_path}")
         if succeeded == 0:
-            print("❌ Error: every gene lookup failed", file=sys.stderr)
+            print(f"❌ Error: every {id_label} lookup failed", file=sys.stderr)
             sys.exit(1)
         return output_data
 

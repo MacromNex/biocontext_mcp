@@ -147,6 +147,7 @@ python scripts/uniprot_protein_lookup.py \
 - `--output, -o`: Output file path (JSON format)
 - `--config, -c`: Configuration file (optional)
 - `--gene-file`: File with one gene symbol per line (batch mode; mutually exclusive with the single-value inputs above)
+- `--protein-id-file`: File with one UniProt protein ID per line (batch mode)
 
 #### AlphaFold Structure Lookup
 
