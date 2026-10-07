@@ -21,3 +21,6 @@ test_output/
 logs/
 test_results/
 env_*/
+
+# local Ensembl result cache
+.cache/

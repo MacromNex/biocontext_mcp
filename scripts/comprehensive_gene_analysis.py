@@ -59,6 +59,75 @@ def _get_with_retry_cfg(url, **kwargs):
     return _get_with_retry(url, max_retries=DEFAULT_CONFIG.get("max_retries", 2), **kwargs)
 
 
+# ---------------------------------------------------------------------------
+# Ensembl result cache
+#
+# Ensembl's REST service intermittently returns 5xx. The retry helper absorbs
+# short blips; this cache lets a previously fetched result be reused while it
+# is fresh and, when the live lookup fails outright, be served explicitly as
+# a stale fallback (marked ``_cache`` = hit | miss | stale). Failures are
+# never cached.
+# ---------------------------------------------------------------------------
+DEFAULT_CACHE_TTL_SECONDS = 86400
+DEFAULT_CACHE_PATH = Path(__file__).resolve().parent.parent / ".cache" / "ensembl_lookup.json"
+
+
+def _cache_load(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        return {}
+
+
+def _cache_store(path, cache):
+    try:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(cache, indent=2))
+        tmp.replace(target)
+    except OSError:
+        pass
+
+
+def cached_ensembl_lookup(cache_key, fetch, config=None):
+    """Call ``fetch()`` through a TTL cache, with stale fallback on failure."""
+    config = config or {}
+    use_cache = config.get("use_cache", True)
+    ttl = config.get("cache_ttl_seconds", DEFAULT_CACHE_TTL_SECONDS)
+    cache_path = config.get("cache_path", DEFAULT_CACHE_PATH)
+
+    cache = _cache_load(cache_path) if use_cache else {}
+    entry = cache.get(cache_key) if use_cache else None
+
+    if entry and (time.time() - entry.get("stored_at", 0)) <= ttl:
+        data = dict(entry["data"])
+        data["_cache"] = "hit"
+        return data
+
+    failure = None
+    try:
+        data = fetch()
+        if isinstance(data, dict) and "error" in data:
+            failure = str(data["error"])
+        else:
+            if use_cache:
+                cache[cache_key] = {"stored_at": time.time(), "data": data}
+                _cache_store(cache_path, cache)
+            result = dict(data) if isinstance(data, dict) else {"data": data}
+            result["_cache"] = "miss"
+            return result
+    except Exception as exc:
+        failure = str(exc)
+
+    if entry:
+        stale = dict(entry["data"])
+        stale["_cache"] = "stale"
+        stale["_warning"] = f"live lookup failed ({failure}); served cached result"
+        return stale
+    return {"error": f"Exception occurred: {failure}"}
+
+
 DEFAULT_CONFIG = {
     # UniProt
     "uniprot_base_url": "https://rest.uniprot.org/uniprotkb/search",
@@ -176,7 +245,7 @@ def get_ensembl_id_from_gene_symbol(
     species_name = species_map.get(species, "human")
     base_url = f"{config['ensembl_base_url']}/{species_name}/{gene_symbol}"
 
-    try:
+    def _fetch():
         response = _get_with_retry_cfg(
             base_url,
             headers={"Content-Type": "application/json"},
@@ -184,8 +253,8 @@ def get_ensembl_id_from_gene_symbol(
         )
         response.raise_for_status()
         return response.json()
-    except Exception as e:
-        return {"error": f"Exception occurred: {e!s}"}
+
+    return cached_ensembl_lookup(f"{species_name}:{gene_symbol}", _fetch, config)
 
 
 # Clinical trials functions
@@ -616,6 +685,11 @@ def main():
         "--config", "-c",
         help="Config file (JSON)"
     )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Bypass the local Ensembl result cache (forces a live lookup)"
+    )
 
     args = parser.parse_args()
 
@@ -628,6 +702,9 @@ def main():
         except (OSError, json.JSONDecodeError) as e:
             print(f"❌ Error: cannot read --config {args.config}: {e}", file=sys.stderr)
             sys.exit(1)
+
+    if args.no_cache:
+        config = {**(config or {}), "use_cache": False}
 
     try:
         # Run comprehensive analysis

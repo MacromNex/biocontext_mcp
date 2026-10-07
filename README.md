@@ -695,6 +695,22 @@ python scripts/ensembl_gene_lookup.py --gene-symbol EGFR
 # (comprehensive_gene_analysis.py reads DEFAULT_CONFIG["max_retries"]).
 ```
 
+If the failure outlasts the retries, Ensembl lookups degrade instead of
+failing outright: results are cached in `.cache/ensembl_lookup.json` (24h TTL,
+gitignored) and a previously fetched record is served with
+`"_cache": "stale"` plus a `_warning` when the live call keeps failing.
+
+```bash
+# Inspect or clear the cache
+cat .cache/ensembl_lookup.json
+
+# Force a live lookup (bypass the cache)
+python scripts/ensembl_gene_lookup.py --gene-symbol EGFR --no-cache
+```
+
+Cache knobs (usable from any `--config` file): `cache_ttl_seconds`,
+`cache_path`, `use_cache`.
+
 **Problem:** KEGG access denied
 ```bash
 # Enable DEVELOPMENT mode

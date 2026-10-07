@@ -10,7 +10,8 @@ unguarded and had both been violated in practice:
 * retry policy -- every script's inline ``_get_with_retry()`` and the shared
   reference in ``scripts/lib/api_utils.py`` must agree (OBS-2);
 * dependency declaration -- requirements.txt must cover every third-party
-  import in src/ and scripts/.
+  import in src/ and scripts/;
+* Ensembl cache -- hit / miss / stale-fallback behaviour (REC-4).
 
 Run:  ./env/bin/python tests/run_offline_checks.py
 Exit: 0 only if every check passes.
@@ -22,6 +23,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -164,6 +166,54 @@ def _declared_requirements():
     return names
 
 
+def check_ensembl_cache_contract():
+    """The Ensembl cache must hit, store, and degrade to stale - offline."""
+    print("\n[7] Ensembl cache contract (hit / miss / stale fallback)")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from ensembl_gene_lookup import cached_ensembl_lookup  # noqa: E402
+
+    payload = {"id": "ENSG00000141510", "display_name": "TP53"}
+    with tempfile.TemporaryDirectory() as tmp:
+        cache_path = Path(tmp) / "cache.json"
+        cfg = {"cache_path": str(cache_path), "cache_ttl_seconds": 3600}
+
+        calls = {"n": 0}
+
+        def fetch():
+            calls["n"] += 1
+            return dict(payload)
+
+        first = cached_ensembl_lookup("human:TP53", fetch, cfg)
+        check("first lookup is a miss and is stored",
+              first.get("_cache") == "miss" and calls["n"] == 1 and cache_path.exists(),
+              f"cache={first.get('_cache')} calls={calls['n']}")
+
+        second = cached_ensembl_lookup("human:TP53", fetch, cfg)
+        check("second lookup is served from cache without calling fetch",
+              second.get("_cache") == "hit" and calls["n"] == 1,
+              f"cache={second.get('_cache')} calls={calls['n']}")
+
+        # age the entry past the TTL so the next call must go live and fail
+        stale = json.loads(cache_path.read_text())
+        stale["human:TP53"]["stored_at"] = time.time() - 999999
+        cache_path.write_text(json.dumps(stale))
+
+        def boom():
+            raise RuntimeError("upstream 500")
+
+        degraded = cached_ensembl_lookup("human:TP53", boom, cfg)
+        check("dead upstream falls back to the stale entry and says so",
+              degraded.get("_cache") == "stale" and degraded.get("_warning")
+              and degraded.get("id") == payload["id"],
+              f"cache={degraded.get('_cache')}")
+
+        empty = Path(tmp) / "empty.json"
+        failed = cached_ensembl_lookup("human:NEW", boom,
+                                       {"cache_path": str(empty), "cache_ttl_seconds": 3600})
+        check("dead upstream with no cache still reports an error",
+              "error" in failed, f"keys={list(failed)}")
+
+
 def check_dependency_declaration():
     """Every third-party import in the runtime code must be declared.
 
@@ -222,6 +272,7 @@ def main():
     check_retry_policy_consistency()
     check_server_surface()
     check_dependency_declaration()
+    check_ensembl_cache_contract()
 
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)
