@@ -28,20 +28,22 @@ import time
 # Configuration (extracted from use case)
 # ==============================================================================
 def _get_with_retry(url, *, max_retries: int = 2, backoff: float = 1.5, **kwargs):
-    """GET with retries on transient failures (connection errors and 5xx).
+    """GET with retries on transient failures (connection errors, 429, 5xx).
 
-    Drop-in replacement for requests.get(): a non-5xx response is returned
-    unchanged, so the caller's own raise_for_status() logic still applies.
+    Drop-in replacement for requests.get(): a non-retryable response is
+    returned unchanged, so the caller's own raise_for_status() logic still
+    applies.
     """
     delay = 1.0
     last_error = None
     for attempt in range(max_retries + 1):
         try:
             response = requests.get(url, **kwargs)
-            if response.status_code < 500:
+            status = response.status_code
+            if status < 500 and status != 429:
                 return response
             last_error = requests.HTTPError(
-                f"{response.status_code} Server Error: {response.reason} for url: {response.url}"
+                f"{status} {response.reason} for url: {response.url}"
             )
         except requests.RequestException as exc:
             last_error = exc

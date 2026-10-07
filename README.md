@@ -677,6 +677,24 @@ ping rest.uniprot.org
 # Edit configs/default_config.json to increase timeout values
 ```
 
+**Problem:** An upstream database returns 5xx / 429 intermittently
+
+Every script retries transient failures automatically — connection errors,
+HTTP 429 and HTTP 5xx are retried twice by default (1s, then 1.5s backoff)
+by an inline `_get_with_retry()` helper. Other status codes, including 4xx,
+are returned to the caller unchanged.
+
+```bash
+# Example: Ensembl's REST service occasionally returns
+#   500 Server Error for https://rest.ensembl.org/lookup/symbol/...
+# and recovers on the next attempt, so the run now succeeds instead of
+# reporting "Ensembl: Failed".
+python scripts/ensembl_gene_lookup.py --gene-symbol EGFR
+
+# Multi-step analyses can tune the retry count through their config
+# (comprehensive_gene_analysis.py reads DEFAULT_CONFIG["max_retries"]).
+```
+
 **Problem:** KEGG access denied
 ```bash
 # Enable DEVELOPMENT mode
