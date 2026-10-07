@@ -226,6 +226,10 @@ def main():
         "--gene-symbol",
         help="Gene symbol to search for (e.g., TP53)"
     )
+    input_group.add_argument(
+        "--gene-file",
+        help="File with one gene symbol per line (batch mode)"
+    )
 
     parser.add_argument(
         "--species",
@@ -265,6 +269,63 @@ def main():
         "include_references": args.include_references,
         "timeout": args.timeout
     }
+
+    # Batch mode: process one gene symbol per line from --gene-file
+    if args.gene_file:
+        try:
+            symbols = [
+                line.strip()
+                for line in Path(args.gene_file).read_text().splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+        except OSError as e:
+            print(f"❌ Error: cannot read --gene-file: {e}", file=sys.stderr)
+            sys.exit(1)
+
+        if not symbols:
+            print(f"❌ Error: --gene-file {args.gene_file} contains no gene symbols", file=sys.stderr)
+            sys.exit(1)
+
+        results = {}
+        for symbol in symbols:
+            try:
+                r = run_uniprot_lookup(
+                    gene_symbol=symbol,
+                    species=args.species,
+                    output_file=None,
+                    config=config,
+                    **cli_config
+                )
+                results[symbol] = r["result"]
+            except Exception as e:
+                results[symbol] = {"error": str(e)}
+
+        output_data = {
+            "results": results,
+            "metadata": {
+                "gene_file": args.gene_file,
+                "gene_count": len(symbols),
+                "species": args.species,
+                "timestamp": __import__('datetime').datetime.now().isoformat(),
+                "config": config
+            }
+        }
+
+        output_path = None
+        if args.output:
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(output_path, 'w') as f:
+                json.dump(output_data, f, indent=2)
+
+        succeeded = sum(1 for v in results.values() if "error" not in v)
+        print(f"✅ Success: UniProt batch lookup completed ({succeeded}/{len(symbols)} succeeded)")
+        if output_path:
+            print(f"📄 Output saved: {output_path}")
+        if succeeded == 0:
+            print("❌ Error: every gene lookup failed", file=sys.stderr)
+            sys.exit(1)
+        return output_data
 
     try:
         # Run

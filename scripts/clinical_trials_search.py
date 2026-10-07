@@ -323,6 +323,10 @@ def main():
         help="Medical condition to search for (e.g., 'breast cancer')"
     )
     parser.add_argument(
+        "--condition-file",
+        help="File with one medical condition per line (batch mode)"
+    )
+    parser.add_argument(
         "--intervention",
         help="Intervention/treatment to search for"
     )
@@ -363,7 +367,9 @@ def main():
     args = parser.parse_args()
 
     # Validate required parameters based on search type
-    if args.search_type == "condition" and not args.condition:
+    if args.condition_file and args.search_type != "condition":
+        parser.error("--condition-file requires --search-type condition")
+    if args.search_type == "condition" and not args.condition and not args.condition_file:
         parser.error("--condition is required for condition search")
     elif args.search_type == "intervention" and not args.intervention:
         parser.error("--intervention is required for intervention search")
@@ -382,6 +388,65 @@ def main():
     }
     if args.page_size:
         cli_config["default_page_size"] = args.page_size
+
+    # Batch mode: process one condition per line from --condition-file
+    if args.condition_file:
+        try:
+            conditions = [
+                line.strip()
+                for line in Path(args.condition_file).read_text().splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+        except OSError as e:
+            print(f"❌ Error: cannot read --condition-file: {e}", file=sys.stderr)
+            sys.exit(1)
+
+        if not conditions:
+            print(f"❌ Error: --condition-file {args.condition_file} contains no conditions", file=sys.stderr)
+            sys.exit(1)
+
+        results = {}
+        for cond in conditions:
+            try:
+                r = run_clinical_trials_search(
+                    condition=cond,
+                    status=args.status,
+                    search_type="condition",
+                    page_size=args.page_size,
+                    output_file=None,
+                    config=config,
+                    **cli_config
+                )
+                results[cond] = r["result"]
+            except Exception as e:
+                results[cond] = {"error": str(e)}
+
+        output_data = {
+            "results": results,
+            "metadata": {
+                "condition_file": args.condition_file,
+                "condition_count": len(conditions),
+                "status": args.status,
+                "timestamp": __import__('datetime').datetime.now().isoformat(),
+                "config": config
+            }
+        }
+
+        output_path = None
+        if args.output:
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(output_path, 'w') as f:
+                json.dump(output_data, f, indent=2)
+
+        succeeded = sum(1 for v in results.values() if "error" not in v)
+        print(f"✅ Success: Clinical trials batch search completed ({succeeded}/{len(conditions)} succeeded)")
+        if output_path:
+            print(f"📄 Output saved: {output_path}")
+        if succeeded == 0:
+            print("❌ Error: every condition search failed", file=sys.stderr)
+            sys.exit(1)
+        return output_data
 
     try:
         # Run
