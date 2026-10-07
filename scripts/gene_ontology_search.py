@@ -542,8 +542,12 @@ def main():
     # Load config if provided
     config = None
     if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
+        try:
+            with open(args.config) as f:
+                config = json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            print(f"❌ Error: cannot read --config {args.config}: {e}", file=sys.stderr)
+            sys.exit(1)
 
     # Override config with CLI arguments
     cli_config = {
