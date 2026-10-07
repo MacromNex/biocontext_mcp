@@ -86,7 +86,7 @@ class MCPTestRunner:
             result = subprocess.run(
                 [str(self.python_path), "-c",
                  "import asyncio; from src.server import mcp; "
-                 "print(len(asyncio.run(mcp.get_tools())))"],
+                 "print(len(asyncio.run(mcp.list_tools())))"],
                 capture_output=True, text=True, timeout=30, cwd=self.project_root
             )
 
@@ -224,8 +224,8 @@ class MCPTestRunner:
             # Just test that the submission mechanism works
 
             # Check if submit methods exist
-            tools = asyncio.run(mcp.get_tools())
-            submit_tools = [tool for tool in tools if tool.startswith("submit_")]
+            tools = asyncio.run(mcp.list_tools())
+            submit_tools = [t.name for t in tools if t.name.startswith("submit_")]
 
             if len(submit_tools) >= 3:  # We expect 3 submit tools
                 self.results["tests"]["submit_workflow"] = {
