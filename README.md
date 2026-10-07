@@ -89,8 +89,8 @@ mamba create -p ./env python=3.12 -y
 mamba activate ./env
 # or: conda activate ./env
 
-# Install MCP dependencies
-pip install fastmcp loguru --ignore-installed
+# Install MCP dependencies (pinned, verified versions)
+pip install -r requirements.txt
 
 # Verify installation
 ./env/bin/python -c "from src.server import mcp; print('✓ Installation verified')"
@@ -606,7 +606,7 @@ Use uniprot_protein_lookup with gene_symbol "TP53" and config from @configs/unip
 # Recreate environment
 mamba create -p ./env python=3.12 -y
 mamba activate ./env
-pip install fastmcp loguru --ignore-installed
+pip install -r requirements.txt
 ```
 
 **Problem:** Import errors
