@@ -478,14 +478,12 @@ def submit_batch_clinical_trials_search(
     """
     script_path = str(SCRIPTS_DIR / "clinical_trials_search.py")
 
-    # Convert list to comma-separated string for CLI
-    conditions_str = ",".join(conditions)
-
+    # The job manager materialises list values into a file inside the job
+    # directory and passes its path, so --condition-file receives a real file.
     args = {
-        "batch_conditions": conditions_str,
+        "condition_file": list(conditions),
         "status": status,
         "page_size": max_per_condition,
-        "output_dir": output_dir
     }
 
     return job_manager.submit_job(
