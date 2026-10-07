@@ -429,25 +429,27 @@ def submit_batch_uniprot_lookup(
             "error": "Either gene_symbols or protein_ids must be provided"
         }
 
+    if not gene_symbols:
+        # TODO(known gap): batch protein_ids input is not wired up yet.
+        return {
+            "status": "error",
+            "error": "Batch lookup by protein_ids is not supported yet; "
+                     "pass gene_symbols instead."
+        }
+
     script_path = str(SCRIPTS_DIR / "uniprot_protein_lookup.py")
 
-    # For batch processing, we'll modify the script call
-    inputs = gene_symbols or protein_ids
-    input_type = "gene_symbol" if gene_symbols else "protein_id"
-
-    # Convert list to comma-separated string for CLI
-    inputs_str = ",".join(inputs)
-
+    # The job manager materialises list values into a file inside the job
+    # directory and passes its path, so --gene-file receives a real file.
     args = {
-        f"batch_{input_type}s": inputs_str,
+        "gene_file": list(gene_symbols),
         "species": species,
-        "output_dir": output_dir
     }
 
     return job_manager.submit_job(
         script_path=script_path,
         args=args,
-        job_name=job_name or f"batch_uniprot_{len(inputs)}_items"
+        job_name=job_name or f"batch_uniprot_{len(gene_symbols)}_items"
     )
 
 @mcp.tool()

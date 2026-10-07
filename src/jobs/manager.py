@@ -90,8 +90,17 @@ class JobManager:
                 # Build command
                 cmd = [sys.executable, script_path]
                 for key, value in args.items():
-                    if value is not None:
-                        cmd.extend([f"--{key.replace('_', '-')}", str(value)])
+                    if value is None:
+                        continue
+                    # A list/tuple argument is written into this job's directory
+                    # and passed to the script as a newline-delimited file path.
+                    if isinstance(value, (list, tuple)):
+                        list_file = job_dir / f"{key}.txt"
+                        list_file.write_text(
+                            "\n".join(str(item) for item in value) + "\n"
+                        )
+                        value = list_file
+                    cmd.extend([f"--{key.replace('_', '-')}", str(value)])
 
                 # Set output paths
                 output_file = job_dir / "output.json"
