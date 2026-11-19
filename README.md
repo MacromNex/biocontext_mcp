@@ -585,16 +585,16 @@ The `configs/` directory contains configuration templates for customizing tool b
 
 ```json
 {
-  "api_settings": {
-    "timeout": 30,
-    "max_retries": 3,
-    "delay_between_calls": 1.0
-  },
   "default_species": "9606",
-  "output_format": "json",
-  "include_metadata": true
+  "timeout": 30,
+  "max_retries": 3,
+  "delay_between_calls": 1.0
 }
 ```
+
+These are top-level keys read by the scripts. Do not wrap them in an
+`api_settings` object; the current loaders merge the JSON object into the
+script defaults directly.
 
 ### Using Configuration Files
 

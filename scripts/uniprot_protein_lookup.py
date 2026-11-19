@@ -58,7 +58,8 @@ DEFAULT_CONFIG = {
     "format": "json",
     "include_references": False,
     "default_species": "9606",  # Human
-    "timeout": 30
+    "timeout": 30,
+    "max_retries": 2
 }
 
 # ==============================================================================
@@ -120,7 +121,12 @@ def get_uniprot_protein_info(
     }
 
     try:
-        response = _get_with_retry(base_url, params=params, timeout=config["timeout"])
+        response = _get_with_retry(
+            base_url,
+            params=params,
+            timeout=config["timeout"],
+            max_retries=config.get("max_retries", 2),
+        )
         response.raise_for_status()
 
         result = response.json()
