@@ -32,6 +32,8 @@ class JobManager:
         self.jobs_dir = jobs_dir or Path(__file__).parent.parent.parent / "jobs"
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
         self._running_jobs: Dict[str, subprocess.Popen] = {}
+        self._cancel_requested: set[str] = set()
+        self._state_lock = threading.Lock()
         logger.info(f"JobManager initialized with jobs_dir: {self.jobs_dir}")
 
     def submit_job(
@@ -121,8 +123,17 @@ class JobManager:
                     self._running_jobs[job_id] = process
                     process.wait()
 
-                # Update status
-                if process.returncode == 0:
+                # cancel_job() records the cancellation before terminating the
+                # process. Prefer that state over the process exit code so the
+                # SIGTERM status cannot overwrite an explicit cancellation.
+                with self._state_lock:
+                    cancel_requested = job_id in self._cancel_requested
+                persisted = self._load_metadata(job_id) or {}
+                if cancel_requested or persisted.get("status") == JobStatus.CANCELLED.value:
+                    metadata = persisted or metadata
+                    metadata["status"] = JobStatus.CANCELLED.value
+                    logger.info(f"Job {job_id} cancelled")
+                elif process.returncode == 0:
                     metadata["status"] = JobStatus.COMPLETED.value
                     logger.info(f"Job {job_id} completed successfully")
                 else:
@@ -138,7 +149,9 @@ class JobManager:
             finally:
                 metadata["completed_at"] = datetime.now().isoformat()
                 self._save_metadata(job_id, metadata)
-                self._running_jobs.pop(job_id, None)
+                with self._state_lock:
+                    self._running_jobs.pop(job_id, None)
+                    self._cancel_requested.discard(job_id)
 
         thread = threading.Thread(target=run_job, daemon=True)
         thread.start()
@@ -212,20 +225,24 @@ class JobManager:
 
     def cancel_job(self, job_id: str) -> Dict[str, Any]:
         """Cancel a running job."""
-        if job_id in self._running_jobs:
+        with self._state_lock:
+            process = self._running_jobs.get(job_id)
+            if process is None:
+                return {"status": "error", "error": f"Job {job_id} not running"}
+            self._cancel_requested.add(job_id)
+
+        if process is not None:
             try:
-                self._running_jobs[job_id].terminate()
                 metadata = self._load_metadata(job_id)
                 if metadata:
                     metadata["status"] = JobStatus.CANCELLED.value
                     metadata["completed_at"] = datetime.now().isoformat()
                     self._save_metadata(job_id, metadata)
+                process.terminate()
                 logger.info(f"Job {job_id} cancelled")
                 return {"status": "success", "message": f"Job {job_id} cancelled"}
             except Exception as e:
                 return {"status": "error", "error": f"Failed to cancel job: {e}"}
-
-        return {"status": "error", "error": f"Job {job_id} not running"}
 
     def list_jobs(self, status: Optional[str] = None) -> Dict[str, Any]:
         """List all jobs, optionally filtered by status."""
