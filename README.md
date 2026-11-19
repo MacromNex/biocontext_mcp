@@ -225,6 +225,10 @@ mamba run -p ./env fastmcp install claude-code src/server.py --name biocontext-m
 > (`fastmcp install src/server.py --name X`). FastMCP 4.x requires a client
 > sub-command (`fastmcp install claude-code src/server.py --name X`); with the
 > old form, FastMCP 4.0.11 aborts with `Unknown command "src/server.py"`.
+>
+> `fastmcp install` also requires `uv` for its isolated client wrapper. If
+> `uv` is unavailable, use Option 2 (`claude mcp add`) with the project
+> environment; that path does not require `uv`.
 
 ### Option 2: Manual Installation for Claude Code
 
