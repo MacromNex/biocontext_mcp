@@ -657,8 +657,8 @@ claude mcp add biocontext-mcp -- $(pwd)/env/bin/python $(pwd)/src/server.py
 ./env/bin/python -c "
 import asyncio
 from src.server import mcp
-tools = asyncio.run(mcp.get_tools())
-print(f'Found {len(tools)} tools:', list(tools.keys()))
+tools = asyncio.run(mcp.list_tools())
+print(f'Found {len(tools)} tools:', [tool.name for tool in tools])
 "
 ```
 
