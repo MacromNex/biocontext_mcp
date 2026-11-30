@@ -1,0 +1,24 @@
+{
+  "mcp_name": "biocontext_mcp",
+  "image": "biocontext_mcp:latest",
+  "image_size": "1.04GB",
+  "gpu": false,
+  "docker_args": [],
+  "docker_volumes": [],
+  "weights_baked": [],
+  "smoke_test": {
+    "initialize": "pass",
+    "tools_list": 14,
+    "sync_call": {
+      "tool": "uniprot_protein_lookup",
+      "result": "pass",
+      "evidence": "protein_id=P04637 -> live UniProt entry: primaryAccession P04637, uniProtkbId P53_HUMAN, 'UniProtKB reviewed (Swiss-Prot)'"
+    },
+    "async_job": {"tool": "submit_comprehensive_analysis", "result": "pass"}
+  },
+  "known_issues": [
+    "repo/knowledgebase-mcp (biocontext_kb) is installed in the local env but no server/script code imports it; the scripts call the REST APIs directly with requests, so the image does not install biocontext_kb.",
+    "FastMCP prints its startup banner to stderr (not stdout); no non-JSON stdout seen."
+  ],
+  "status": "success"
+}
